@@ -3,6 +3,7 @@
 import requests
 import pandas as pd
 import os
+import time
 
 
 #write command for python to create the respective seperate folders/file for each dataset
@@ -65,7 +66,34 @@ valid_cc = set(country_data_df["country_code"]) #its gonna ignore all repetition
 print(valid_cc)
 print(len(valid_cc))
 print(country_data_df.shape)
-# set is giving same number of rows as df so you know ther eis no repetition or worong codes
+# set is giving same number of rows as df so you know ther eis no repetition or wrong codes
+
+
+def get_api_response(url, parameters, max_attempts = 3): #instead of failing ther request, make more than one attempt
+    for attempt in range(1,max_attempts +1):
+        #to download API, sometimes not abel to download the data. #To manage if something goes wrong
+        try:
+            print("Sending API Request")
+            response = requests.get(url, parameters, timeout= (60,120))
+            response.raise_for_status()
+            return response
+        except requests.exceptions.Timeout:
+            print("Request Timed Out")
+        except requests.exceptions.ConnectionError:
+            print("Connection Error")
+        except requests.exceptions.RequestException as error:
+            print(f"API Error Status: {error}")
+            raise # will raise this exception to happen
+
+        if attempt < max_attempts:
+            wait_time = attempt *5
+            print(f"Retrying in {wait_time} seconds")
+            time.sleep(wait_time)
+
+        else:
+            print("Max Attempts Reached")
+            raise
+
 
 def download_indicator_data(indicator_name, indicator_code):
     url = (
@@ -73,5 +101,19 @@ def download_indicator_data(indicator_name, indicator_code):
         "country/all/indicator/" +
         indicator_code
     )
-    parametrs = {}
+    parametrs = {
+        "format" : "json",
+        "per_page" : 400,
+        "date" : str(data_start_year) + ":" + str(data_end_year)
+    }
+
+
+"""url = base_api + "country/"
+parametrs = {
+    "format" : "json",
+    "per_page" : 400
+}"""
+
+
+
 
